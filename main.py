@@ -120,13 +120,17 @@ def main():
     now = pd.Timestamp.now(tz='Europe/Brussels')
     start = now - pd.Timedelta(days=1)  # Yesterday
     end = now  # Current time
+    # Day-ahead prices are published for whole delivery days. entsoe-py
+    # truncates after `end`, so a price query that stops at `now` drops the
+    # rest of today's already-cleared curve.
+    price_end = now.normalize() + pd.Timedelta(days=1, hours=23, minutes=45)
     
     print(f"Querying ENTSOE data for {country_code} from {start} to {end}")
     
     try:
         # Query day-ahead prices (returns pandas Series)
         print("Fetching day-ahead prices...")
-        day_ahead_prices = client.query_day_ahead_prices(country_code, start=start, end=end)
+        day_ahead_prices = client.query_day_ahead_prices(country_code, start=start, end=price_end)
         print("✓ Successfully retrieved day-ahead prices data")
         print(f"Data type: {type(day_ahead_prices)}")
         print(f"Data shape: {day_ahead_prices.shape}")

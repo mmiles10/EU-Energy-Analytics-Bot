@@ -144,10 +144,15 @@ def fetch_energy_data(primary_country, from_country, to_country):
     now = pd.Timestamp.now(tz='Europe/Brussels')
     start = (now - pd.Timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
     end = now
+    # Day-ahead prices are published for whole delivery days, including hours
+    # after `now` and, once the auction clears, tomorrow. entsoe-py truncates
+    # the series after `end`, so querying prices through `now` drops the rest
+    # of today's curve and makes the last timestamp advance every MTU.
+    price_end = now.normalize() + pd.Timedelta(days=1, hours=23, minutes=45)
     
     try:
         # Fetch prices
-        prices = client.query_day_ahead_prices(primary_country, start=start, end=end).dropna()
+        prices = client.query_day_ahead_prices(primary_country, start=start, end=price_end).dropna()
         
         # Fetch load data
         load = client.query_load(primary_country, start=start, end=end)
